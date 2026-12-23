@@ -1,0 +1,8 @@
+{
+  "elitesApiBase": "http://localhost:8080/api/v1/integration/providers",
+  "publicKey": "pk_live_2242ac74c4a65ca0f96ae4a92e25a40e444ab001d59547b738d74540707ce982",
+  "secretKey": "sk_live_e2e642de5d03c5b930a80158e05dd883b8796570b9b35626c69d318212e0265c",
+  "origin": "http://localhost:5050",
+  "webhookSecret": "whsec_a05c4fdde7d4d8dcca57e75688aaf958110c35baa477f7279c014759fafab3a0",
+  "port": 5050
+}

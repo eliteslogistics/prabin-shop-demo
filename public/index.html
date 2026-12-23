@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Prabin's Shop · Elites order API demo</title>
+  <style>
+    :root {
+      --ink: #1d2330;
+      --muted: #5f6b7d;
+      --line: #dfe4ec;
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --brand: #1e7ba8;
+      --ok: #1f8a4c;
+      --warn: #b26a00;
+      --bad: #c0362c;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+    }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--line);
+      padding: 18px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    header h1 { margin: 0; font-size: 1.3rem; }
+    header p { margin: 2px 0 0; color: var(--muted); font-size: 0.9rem; }
+    .conn { font-size: 0.8rem; color: var(--muted); text-align: right; }
+    .conn code { color: var(--ink); }
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      gap: 24px;
+    }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    section {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+    h2 { margin: 0 0 14px; font-size: 1.05rem; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+    .full { grid-column: 1 / -1; }
+    label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    label .req { color: var(--bad); }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      font: inherit;
+      background: #fff;
+      color: var(--ink);
+    }
+    input:focus, select:focus, textarea:focus { outline: 2px solid #b9dcef; border-color: var(--brand); }
+    textarea { resize: vertical; min-height: 60px; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    button {
+      border: 0;
+      border-radius: 7px;
+      padding: 9px 16px;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--brand);
+      color: #fff;
+    }
+    button.secondary { background: #e8eef5; color: var(--ink); }
+    button.link { background: none; color: var(--bad); padding: 4px 6px; font-weight: 500; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .actions { margin-top: 16px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.8rem; }
+    .empty { color: var(--muted); font-size: 0.9rem; padding: 10px 0; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: #e8eef5;
+    }
+    .badge.ok { background: #e2f4ea; color: var(--ok); }
+    .badge.warn { background: #fff1dc; color: var(--warn); }
+    .badge.bad { background: #fbe6e4; color: var(--bad); }
+    .hint { font-size: 0.85rem; color: var(--muted); margin: 8px 0 0; }
+    .result { margin-top: 14px; }
+    .result h3 { font-size: 0.95rem; margin: 14px 0 6px; }
+    pre {
+      background: #10151f;
+      color: #d7e0ee;
+      padding: 12px;
+      border-radius: 8px;
+      overflow: auto;
+      font-size: 0.8rem;
+      max-height: 320px;
+      margin: 8px 0 0;
+    }
+    .stack { display: grid; gap: 24px; align-content: start; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Prabin's Shop</h1>
+      <p>Demo store that sends orders to Elites Logistics through the vendor order API.</p>
+    </div>
+    <div class="conn" id="conn">Loading connection…</div>
+  </header>
+
+  <main>
+    <section aria-labelledby="order-title">
+      <h2 id="order-title">New order</h2>
+      <form id="order-form" novalidate>
+        <div class="grid">
+          <div>
+            <label for="customerName">Customer name <span class="req">*</span></label>
+            <input id="customerName" name="customerName" required autocomplete="off" />
+          </div>
+          <div>
+            <label for="mobileNumber">Mobile (10 digits) <span class="req">*</span></label>
+            <input id="mobileNumber" name="mobileNumber" required inputmode="numeric" pattern="[0-9]{10}" />
+          </div>
+          <div>
+            <label for="altMobileNumber">Alternate mobile</label>
+            <input id="altMobileNumber" name="altMobileNumber" inputmode="numeric" pattern="[0-9]{10}" />
+          </div>
+          <div>
+            <label for="customerEmail">Customer email</label>
+            <input id="customerEmail" name="customerEmail" type="email" />
+          </div>
+          <div class="full">
+            <label for="address">Delivery address <span class="req">*</span></label>
+            <input id="address" name="address" required />
+          </div>
+          <div>
+            <label for="destinationType">Destination type <span class="req">*</span></label>
+            <select id="destinationType" name="destinationType" required>
+              <option value="insideValley">Inside valley</option>
+              <option value="outsideValley">Outside valley (courier)</option>
+              <option value="expressBranchPickup">Express: branch pickup</option>
+              <option value="expressHomeDelivery">Express: home delivery</option>
+            </select>
+          </div>
+          <div>
+            <label for="city">City <span class="req">*</span></label>
+            <input id="city" name="city" required value="Kathmandu" />
+          </div>
+          <div>
+            <label for="landmark">Landmark</label>
+            <input id="landmark" name="landmark" />
+          </div>
+          <div>
+            <label for="codAmount">COD amount (Rs)</label>
+            <input id="codAmount" name="codAmount" type="number" min="0" step="1" value="0" />
+          </div>
+          <div class="full">
+            <label for="packageDescription">Package description</label>
+            <input id="packageDescription" name="packageDescription" />
+          </div>
+          <div class="full">
+            <label for="remarks">Remarks</label>
+            <textarea id="remarks" name="remarks"></textarea>
+          </div>
+          <div class="full">
+            <label for="primaryKey">Your order reference (primaryKey) <span class="req">*</span></label>
+            <div class="row">
+              <input id="primaryKey" name="primaryKey" required style="flex:1" />
+              <button type="button" class="secondary" id="new-ref">New reference</button>
+            </div>
+            <p class="hint">Must be unique for the shop. Elites sends it back in every status webhook.</p>
+          </div>
+        </div>
+        <div class="row actions">
+          <button type="submit">Add to batch</button>
+          <button type="button" class="secondary" id="fill-sample">Fill sample</button>
+        </div>
+      </form>
+    </section>
+
+    <div class="stack">
+      <section aria-labelledby="batch-title">
+        <h2 id="batch-title">Batch <span class="badge" id="batch-count">0</span></h2>
+        <table>
+          <thead><tr><th>Reference</th><th>Customer</th><th>Destination</th><th>COD</th><th></th></tr></thead>
+          <tbody id="batch-body"></tbody>
+        </table>
+        <p class="empty" id="batch-empty">No orders yet. Add one with the form (up to 100 per request).</p>
+        <div class="row actions">
+          <button type="button" id="send" disabled>Send to Elites</button>
+          <button type="button" class="secondary" id="clear" disabled>Clear</button>
+        </div>
+        <p class="hint">Limit: 20 requests per minute. 30 requests within 30 seconds blocks the shop's API, so send orders in batches.</p>
+
+        <div class="result" id="result" hidden>
+          <h3>Last response <span class="badge" id="result-status"></span></h3>
+          <div id="result-summary"></div>
+          <pre id="result-json"></pre>
+        </div>
+      </section>
+
+      <section aria-labelledby="hooks-title">
+        <h2 id="hooks-title">Status webhooks received</h2>
+        <table>
+          <thead><tr><th>Received</th><th>Reference</th><th>Order</th><th>Status</th><th>Signature</th></tr></thead>
+          <tbody id="hooks-body"></tbody>
+        </table>
+        <p class="empty" id="hooks-empty">None yet. See the README to receive webhooks locally.</p>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const batch = [];
+    const destLabels = {
+      insideValley: "Inside valley",
+      outsideValley: "Outside valley",
+      expressBranchPickup: "Express pickup",
+      expressHomeDelivery: "Express home",
+    };
+
+    const newReference = () =>
+      "PS-" + new Date().toISOString().slice(2, 10).replace(/-/g, "") + "-" +
+      Math.random().toString(36).slice(2, 7).toUpperCase();
+
+    const escapeHtml = (value) =>
+      String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    $("primaryKey").value = newReference();
+    $("new-ref").addEventListener("click", () => ($("primaryKey").value = newReference()));
+
+    $("fill-sample").addEventListener("click", () => {
+      $("customerName").value = "Sita Sharma";
+      $("mobileNumber").value = "9800000001";
+      $("address").value = "Baneshwor, Kathmandu";
+      $("destinationType").value = "insideValley";
+      $("city").value = "Kathmandu";
+      $("landmark").value = "Near Everest Hotel";
+      $("packageDescription").value = "T-shirt (M)";
+      $("codAmount").value = "1200";
+      $("remarks").value = "Call before delivery";
+      $("primaryKey").value = newReference();
+    });
+
+    async function loadInfo() {
+      try {
+        const info = await (await fetch("/api/info")).json();
+        $("conn").innerHTML =
+          `API: <code>${escapeHtml(info.elitesApiBase)}</code><br>` +
+          `Origin: <code>${escapeHtml(info.origin)}</code> · Secret key: <code>${escapeHtml(info.secretKeyMasked)}</code>`;
+      } catch {
+        $("conn").textContent = "Local server not reachable";
+      }
+    }
+
+    function renderBatch() {
+      $("batch-body").innerHTML = batch
+        .map(
+          (o, i) => `<tr>
+            <td><code>${escapeHtml(o.primaryKey)}</code></td>
+            <td>${escapeHtml(o.customerName)}<br><small>${escapeHtml(o.mobileNumber)}</small></td>
+            <td>${escapeHtml(destLabels[o.destinationType])}<br><small>${escapeHtml(o.city)}</small></td>
+            <td>${escapeHtml(o.codAmount)}</td>
+            <td><button type="button" class="link" data-remove="${i}">Remove</button></td>
+          </tr>`
+        )
+        .join("");
+      $("batch-count").textContent = batch.length;
+      $("batch-empty").hidden = batch.length > 0;
+      $("send").disabled = batch.length === 0;
+      $("clear").disabled = batch.length === 0;
+    }
+
+    $("batch-body").addEventListener("click", (e) => {
+      const index = e.target.dataset.remove;
+      if (index !== undefined) {
+        batch.splice(Number(index), 1);
+        renderBatch();
+      }
+    });
+
+    $("order-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const form = e.target;
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+      }
+      const data = Object.fromEntries(new FormData(form).entries());
+      if (batch.length >= 100) return alert("A request can carry at most 100 orders.");
+      if (batch.some((o) => o.primaryKey === data.primaryKey)) {
+        return alert("That reference is already in the batch. Use a new one.");
+      }
+      const order = {
+        customerName: data.customerName.trim(),
+        mobileNumber: data.mobileNumber.trim(),
+        address: data.address.trim(),
+        destinationType: data.destinationType,
+        city: data.city.trim(),
+        codAmount: Number(data.codAmount || 0),
+        primaryKey: data.primaryKey.trim(),
+      };
+      for (const key of ["altMobileNumber", "customerEmail", "landmark", "packageDescription", "remarks"]) {
+        if (data[key] && data[key].trim()) order[key] = data[key].trim();
+      }
+      batch.push(order);
+      renderBatch();
+      $("primaryKey").value = newReference();
+    });
+
+    $("clear").addEventListener("click", () => {
+      batch.length = 0;
+      renderBatch();
+    });
+
+    const statusClass = (code) => (code === 200 ? "ok" : code === 429 ? "warn" : "bad");
+    const statusHelp = {
+      401: "Wrong or missing API keys. Check config.json.",
+      403: "Access not enabled, API blocked, or this Origin is not on the shop's allowlist (admin portal → API Access).",
+      404: "The shop has no fare set up, or the API is not deployed at this URL yet.",
+      429: "More than 20 requests this minute. Wait, then send again.",
+      503: "Elites rate limiter is unavailable. Try again shortly.",
+    };
+
+    $("send").addEventListener("click", async () => {
+      $("send").disabled = true;
+      $("send").textContent = "Sending…";
+      try {
+        const res = await fetch("/api/orders", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ orders: batch }),
+        });
+        const out = await res.json();
+        const code = out.elitesStatus;
+        $("result").hidden = false;
+        $("result-status").className = "badge " + statusClass(code);
+        $("result-status").textContent = code ? `HTTP ${code} · ${out.ms} ms` : "No response";
+        const body = out.body || {};
+        let summary = "";
+        if (code === 200) {
+          const created = new Set((body.successfulOrders || []).map((o) => o.primaryKey));
+          summary =
+            `<p><strong>${body.successCount}</strong> created, <strong>${body.failedCount}</strong> failed.</p>` +
+            (body.successfulOrders || [])
+              .map((o) => `<div>✓ <code>${escapeHtml(o.primaryKey)}</code> → Elites order <code>${escapeHtml(o.orderId)}</code></div>`)
+              .join("") +
+            (body.failedOrders || [])
+              .map((o) => `<div style="color:var(--bad)">✗ <code>${escapeHtml(o.primaryKey)}</code>: ${escapeHtml(o.error)}</div>`)
+              .join("");
+          for (let i = batch.length - 1; i >= 0; i--) if (created.has(batch[i].primaryKey)) batch.splice(i, 1);
+          renderBatch();
+        } else {
+          summary = `<p>${escapeHtml(body.message || "Request failed")}</p>` +
+            (statusHelp[code] ? `<p class="hint">${escapeHtml(statusHelp[code])}</p>` : "");
+        }
+        $("result-summary").innerHTML = summary;
+        $("result-json").textContent = JSON.stringify(body, null, 2);
+      } catch (error) {
+        $("result").hidden = false;
+        $("result-status").className = "badge bad";
+        $("result-status").textContent = "Error";
+        $("result-summary").textContent = error.message;
+      } finally {
+        $("send").textContent = "Send to Elites";
+        $("send").disabled = batch.length === 0;
+      }
+    });
+
+    async function loadWebhooks() {
+      try {
+        const events = await (await fetch("/api/webhook-events")).json();
+        $("hooks-body").innerHTML = events
+          .map(
+            (e) => `<tr>
+              <td><small>${escapeHtml(new Date(e.receivedAt).toLocaleTimeString())}</small></td>
+              <td><code>${escapeHtml(e.body?.primaryKey)}</code></td>
+              <td><code>${escapeHtml(e.body?.orderId)}</code></td>
+              <td>${escapeHtml(e.body?.status)}</td>
+              <td><span class="badge ${e.verified ? "ok" : "bad"}">${e.verified ? "valid" : escapeHtml(e.reason)}</span></td>
+            </tr>`
+          )
+          .join("");
+        $("hooks-empty").hidden = events.length > 0;
+      } catch {}
+    }
+
+    loadInfo();
+    renderBatch();
+    loadWebhooks();
+    setInterval(loadWebhooks, 5000);
+  </script>
+</body>
+</html>
